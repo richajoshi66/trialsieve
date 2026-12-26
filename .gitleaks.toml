@@ -1,0 +1,5 @@
+# Gitleaks reads this file from the repository root. It keeps every default rule.
+# Any allowlist added here must name both the path and the rule it applies to,
+# and a canary must show that a real-looking key is still caught (see AGENTS.md).
+[extend]
+useDefault = true
