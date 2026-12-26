@@ -1,0 +1,7 @@
+name = "lexical-bm25"
+description = "BM25 over the same four fields and the raw patient description: English stop words, Snowball stems, k1 0.9, b 0.4 (Anserini's defaults)"
+retriever = "bm25"
+
+[bm25]
+k1 = 0.9
+b = 0.4

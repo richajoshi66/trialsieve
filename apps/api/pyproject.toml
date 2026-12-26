@@ -6,8 +6,14 @@ requires-python = ">=3.13,<3.14"
 license = "MIT"
 authors = [{ name = "Richa Joshi" }]
 dependencies = [
+    "alembic>=1.20.1",
+    "bm25s>=0.2",
     "fastapi>=0.168.3",
+    "ir-measures>=0.4",
+    "psycopg[binary]>=3.3",
     "pydantic-settings>=2.16.4",
+    "pystemmer>=2.2",
+    "sqlalchemy[asyncio]>=2.0",
     "uvicorn[standard]>=0.58.0",
 ]
 
@@ -25,9 +31,14 @@ addopts = [
   "--strict-markers",
   "--strict-config",
   "--cov=trialsieve",
+  "--cov=evals",
   "--cov-branch",
   "--cov-report=term-missing",
   "--cov-fail-under=90",
+  "-m=not data",
+]
+markers = [
+  "data: needs the loaded benchmark corpus (TRIALSIEVE_BENCH_DATABASE_URL); run with `pytest -m data --no-cov`",
 ]
 filterwarnings = ["error"]
 asyncio_mode = "auto"
@@ -65,7 +76,7 @@ ban-relative-imports = "all"
 strict = true
 plugins = ["pydantic.mypy"]
 python_version = "3.13"
-files = ["src", "scripts", "tests"]
+files = ["src", "scripts", "tests", "evals"]
 mypy_path = ["src", "scripts", "."]
 explicit_package_bases = true
 exclude = ["tests/guardrails/canaries/"]
@@ -83,3 +94,7 @@ dev = [
 
 [tool.uv]
 default-groups = ["dev"]
+
+[[tool.mypy.overrides]]
+module = ["bm25s", "bm25s.*", "Stemmer"]
+ignore_missing_imports = true

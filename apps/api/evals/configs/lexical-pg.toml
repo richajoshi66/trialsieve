@@ -1,0 +1,7 @@
+name = "lexical-pg"
+description = "PostgreSQL full-text search over the raw patient description: lexemes OR-ed, ranked by ts_rank with length normalisation"
+retriever = "pg-fts"
+
+[pg]
+rank = "ts_rank"
+normalization = 1
