@@ -24,6 +24,8 @@ from pathlib import Path
 
 API_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = API_DIR / ".data" / "pg"
+PGVECTOR_DIR = API_DIR / ".data" / "pgvector"
+"""Built by ``scripts/build_pgvector.py``; loaded from here, never from the system install."""
 PORT = 54333
 URL = f"postgresql://trialsieve@127.0.0.1:{PORT}/trialsieve"
 DEFAULT_BIN = Path(r"C:\Program Files\PostgreSQL\18\bin")
@@ -53,11 +55,30 @@ def _run(*args: str) -> None:
     )
 
 
+def pgvector_options(folder: Path = PGVECTOR_DIR) -> str:
+    """Server options that load the project's own pgvector build, if there is one.
+
+    PostgreSQL 18 looks for extension control files in ``extension_control_path``
+    (it appends ``extension`` to each entry) and for libraries in
+    ``dynamic_library_path``, so the extension lives in this checkout and the
+    system installation stays untouched.
+    """
+    library = folder / "lib" / ("vector.dll" if sys.platform == "win32" else "vector.so")
+    if not library.exists():
+        return ""
+    root = folder.as_posix()
+    separator = ";" if sys.platform == "win32" else ":"
+    return (
+        f" -c extension_control_path=$system{separator}{root}/share"
+        f" -c dynamic_library_path=$libdir{separator}{root}/lib"
+    )
+
+
 def _start_server(pg_ctl: str) -> None:
     """Start detached, so the server outlives the shell or job that ran this script."""
     args = [
         pg_ctl, "start", "-D", str(DATA_DIR), "-w", "-l", str(DATA_DIR.parent / "pg.log"),
-        "-o", f"-p {PORT} -c listen_addresses=127.0.0.1",
+        "-o", f"-p {PORT} -c listen_addresses=127.0.0.1{pgvector_options()}",
     ]  # fmt: skip
     if sys.platform != "win32":
         _run(*args)
@@ -98,6 +119,8 @@ def start(pg_bin: Path | None) -> None:
                 _bin("psql", pg_bin), "-h", "127.0.0.1", "-p", str(PORT), "-U", "trialsieve",
                 "-d", "postgres", "-c", f"CREATE DATABASE {name}",
             )  # fmt: skip
+    if not pgvector_options():
+        print("pgvector not built: run scripts/build_pgvector.py, then restart", file=sys.stderr)
     print(URL)
 
 

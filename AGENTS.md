@@ -14,7 +14,8 @@ apps/api/
 │   │                # nothing else here
 │   ├── features/    # vertical slices (router, schemas, service); each exposes __all__
 │   ├── ingest/      # snapshot.py: load a corpus snapshot into the trials table
-│   ├── pipeline/    # the matching stages: lexical.py (PostgreSQL full-text), bm25.py
+│   ├── pipeline/    # the matching stages: lexical.py (PostgreSQL full-text), bm25.py,
+│   │                # fuse.py (reciprocal rank fusion, pure: rule 17)
 │   ├── store/       # the tables in code (rule 13)
 │   └── main.py      # application factory
 ├── evals/
@@ -23,7 +24,7 @@ apps/api/
 │   ├── runs/        # committed ranked lists, gzipped JSON
 │   └── results/     # committed scores per configuration, year and scope; summary.json
 ├── migrations/      # Alembic
-├── scripts/         # check_architecture.py, download_trec.py, dev_db.py
+├── scripts/         # check_architecture.py, download_trec.py, dev_db.py, build_pgvector.py
 └── tests/
     ├── unit/  api/  evals/
     ├── db/          # against real PostgreSQL; skipped without TRIALSIEVE_TEST_DATABASE_URL
@@ -53,6 +54,7 @@ docs/                # BLUEPRINT.md, EVALS.md, DATA.md, decision records (adr/)
 | 14 | Every committed result reproduces from its committed run and the official judgments; a configuration does not change after it was run; the table in `docs/EVALS.md` matches the results | `python -m evals.trec check` in CI |
 | 15 | Benchmark files are used only as pinned: size and hash checked, anything else refused | `scripts/download_trec.py`, `tests/unit/test_download_trec.py` |
 | 16 | Measures follow the track's definitions (NDCG gains 2 and 1; other measures count only eligible), averaged over every judged topic | `tests/unit/test_metrics.py`, worked by hand |
+| 17 | The modules that turn evidence into a ranking (`pipeline.fuse`, and `pipeline.aggregate` once it exists) import no database, model, clock or HTTP | `scoring-is-pure`, with canaries; property tests in `tests/unit/test_fuse.py` |
 
 ## Commands
 
@@ -67,6 +69,7 @@ uv run pytest                                   # db tests need TRIALSIEVE_TEST_
 uv run python scripts/download_trec.py          # topics and judgments, about 1.4 MB
 uv run python scripts/download_trec.py --corpus # plus the corpus: 1.79 GB, after a free-space check
 uv run python -m evals.trec check               # rescore every committed run, as CI does
+uv run python scripts/build_pgvector.py         # once, on Windows: pgvector into .data/pgvector (decision record 3)
 uv run python scripts/dev_db.py start           # a project-local PostgreSQL on port 54333; never the system service
 uv run alembic -x url=postgresql://trialsieve@127.0.0.1:54333/trialsieve_bench upgrade head
 uv run python -m trialsieve.ingest.snapshot --database-url postgresql://trialsieve@127.0.0.1:54333/trialsieve_bench

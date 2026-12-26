@@ -19,3 +19,5 @@ Notable changes to TrialSieve. The format follows [Keep a Changelog](https://kee
 - The evaluation runner (`evals/trec.py`): configurations as files, committed ranked lists and scores, and a CI check that rescores every committed run against the official judgments.
 - Two corpus scopes (full, and the judged pool TrialGPT searched), never mixed; the protocol (develop on 2021, test on 2022) written before the first run.
 - Decision record 2, `docs/EVALS.md` and `docs/DATA.md`.
+- Reciprocal rank fusion (`trialsieve.pipeline.fuse`), with property tests, and the `scoring-is-pure` architecture rule with three canaries.
+- pgvector built from pinned source into the checkout and loaded by the local cluster through PostgreSQL 18's `extension_control_path`; nothing installed system-wide (decision record 3).
