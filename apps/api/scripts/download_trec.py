@@ -26,9 +26,13 @@ National Library of Medicine maintains. See ``docs/DATA.md``.
 
 import argparse
 import hashlib
+import http.client
 import json
 import shutil
+import ssl
 import sys
+import time
+import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager
@@ -40,6 +44,16 @@ from typing import Protocol
 USER_AGENT = "trialsieve-download/0.1"
 CHUNK = 1 << 20
 SPACE_MARGIN = 1 << 30
+RETRIES = 8
+"""Times a stalled or dropped download is resumed before giving up."""
+TRANSIENT = (
+    TimeoutError,
+    ConnectionError,
+    ssl.SSLError,
+    http.client.HTTPException,
+    urllib.error.URLError,
+)
+"""Network failures worth resuming after. An HTTP error status (a subclass of URLError) is not."""
 DEFAULT_TARGET = Path(__file__).resolve().parents[3] / "data" / "raw" / "trec-ct"
 CORPUS_BASE = "https://www.trec-cds.org/2021_data"
 
@@ -160,22 +174,57 @@ def check_space(target: Path, needed: int, free: Callable[[Path], int] | None = 
         )
 
 
-def fetch(source: Source, target: Path, opener: Open = http_open) -> str:
-    """Download one file into ``target``, resuming a partial one. Returns its SHA-256."""
-    final = target / source.name
-    partial = target / f"{source.name}.part"
-    offset = partial.stat().st_size if partial.exists() else 0
+def _receive(source: Source, partial: Path, opener: Open) -> None:
+    """Append the rest of ``source`` to ``partial``, starting where it stops."""
+    offset = _partial_size(partial)
     if offset > source.size:
         partial.unlink()
         offset = 0
-    if offset < source.size:
-        with opener(source.url, offset) as response:
-            if offset and response.status != 206:
-                # The server ignored the range: start again from the first byte.
-                offset = 0
-            with partial.open("ab" if offset else "wb") as stream:
-                for chunk in _chunks(response):
-                    stream.write(chunk)
+    if offset == source.size:
+        return
+    with opener(source.url, offset) as response:
+        if offset and response.status != 206:
+            # The server ignored the range: start again from the first byte.
+            offset = 0
+        with partial.open("ab" if offset else "wb") as stream:
+            for chunk in _chunks(response):
+                stream.write(chunk)
+
+
+def fetch(
+    source: Source,
+    target: Path,
+    opener: Open = http_open,
+    *,
+    retries: int = RETRIES,
+    sleep: Callable[[float], None] = time.sleep,
+) -> str:
+    """Download one file into ``target``, resuming a partial one. Returns its SHA-256.
+
+    A dropped or stalled connection is resumed from the bytes already on disk, up to
+    ``retries`` times, waiting longer after each failure. An HTTP error status is not retried.
+    """
+    final = target / source.name
+    partial = target / f"{source.name}.part"
+    for attempt in range(retries + 1):
+        try:
+            _receive(source, partial, opener)
+            break
+        except urllib.error.HTTPError:
+            raise
+        except TRANSIENT as error:
+            if attempt == retries:
+                raise DownloadRefusedError(
+                    f"{source.name}: gave up after {retries} retries ({error!r}); "
+                    "run the command again to resume"
+                ) from error
+            pause = min(60.0, 5.0 * 2**attempt)
+            print(
+                f"  {source.name}: {error!r} at {_partial_size(partial):,} bytes; "
+                f"resuming in {pause:.0f} s",
+                flush=True,
+            )
+            sleep(pause)
     try:
         sha256 = verify(source, partial)
     except DownloadRefusedError:

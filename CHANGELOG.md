@@ -21,3 +21,7 @@ Notable changes to TrialSieve. The format follows [Keep a Changelog](https://kee
 - Decision record 2, `docs/EVALS.md` and `docs/DATA.md`.
 - Reciprocal rank fusion (`trialsieve.pipeline.fuse`), with property tests, and the `scoring-is-pure` architecture rule with three canaries.
 - pgvector built from pinned source into the checkout and loaded by the local cluster through PostgreSQL 18's `extension_control_path`; nothing installed system-wide (decision record 3).
+
+### Fixed
+
+- A stalled corpus download now resumes from the bytes already on disk, up to eight times with growing pauses, instead of failing on the first read timeout. HTTP error statuses are not retried.

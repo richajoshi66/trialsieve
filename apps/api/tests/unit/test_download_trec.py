@@ -1,6 +1,7 @@
 import hashlib
 import io
 import json
+import urllib.error
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -80,6 +81,78 @@ def test_a_server_that_ignores_the_range_restarts_the_file(tmp_path: Path) -> No
     fetch(source, tmp_path, server.open)
 
     assert (tmp_path / "part2.zip").read_bytes() == body
+
+
+class StallingResponse(io.BytesIO):
+    """Sends ``body`` and then times out, as a stalled connection does."""
+
+    def __init__(self, body: bytes, status: int) -> None:
+        super().__init__(body)
+        self.status = status
+
+    def read(self, size: int | None = -1, /) -> bytes:
+        chunk = super().read(size)
+        if not chunk:
+            raise TimeoutError("The read operation timed out")
+        return chunk
+
+
+class FlakyServer(FakeServer):
+    """Stalls after ``stall_after`` bytes on each of its first ``failures`` requests."""
+
+    def __init__(self, files: dict[str, bytes], *, failures: int, stall_after: int) -> None:
+        super().__init__(files)
+        self.failures, self.stall_after = failures, stall_after
+
+    @contextmanager
+    def open(self, url: str, offset: int) -> Iterator[FakeResponse]:
+        self.requests.append((url, offset))
+        body = self.files[url][offset:]
+        status = 206 if offset else 200
+        if len(self.requests) <= self.failures:
+            yield StallingResponse(body[: self.stall_after], status)  # type: ignore[misc]
+        else:
+            yield FakeResponse(body, status)
+
+
+def test_a_stalled_download_resumes_from_the_bytes_already_written(tmp_path: Path) -> None:
+    body = bytes(range(256)) * 10
+    source = _source("part2.zip", body)
+    server = FlakyServer({source.url: body}, failures=2, stall_after=1000)
+    pauses: list[float] = []
+
+    fetch(source, tmp_path, server.open, sleep=pauses.append)
+
+    assert server.requests == [(source.url, 0), (source.url, 1000), (source.url, 2000)]
+    assert (tmp_path / "part2.zip").read_bytes() == body
+    assert pauses == [5.0, 10.0]
+
+
+def test_a_download_that_keeps_stalling_gives_up_and_keeps_its_progress(tmp_path: Path) -> None:
+    body = bytes(range(256)) * 10
+    source = _source("part3.zip", body)
+    server = FlakyServer({source.url: body}, failures=10, stall_after=100)
+
+    with pytest.raises(DownloadRefusedError, match="gave up after 2 retries"):
+        fetch(source, tmp_path, server.open, retries=2, sleep=lambda _: None)
+
+    assert (tmp_path / "part3.zip.part").read_bytes() == body[:300]
+
+
+def test_an_http_error_status_is_not_retried(tmp_path: Path) -> None:
+    source = _source("part4.zip", b"x")
+    requests: list[int] = []
+
+    @contextmanager
+    def missing(url: str, offset: int) -> Iterator[FakeResponse]:
+        requests.append(offset)
+        raise urllib.error.HTTPError(url, 404, "Not Found", hdrs=None, fp=None)  # type: ignore[arg-type]
+        yield FakeResponse(b"", 404)  # pragma: no cover
+
+    with pytest.raises(urllib.error.HTTPError):
+        fetch(source, tmp_path, missing, sleep=lambda _: None)
+
+    assert requests == [0]
 
 
 def test_bytes_that_differ_from_the_pin_are_deleted_and_refused(tmp_path: Path) -> None:
