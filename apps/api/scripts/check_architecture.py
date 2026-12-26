@@ -21,6 +21,11 @@ judgments-stay-in-evaluation
                          outside the package). The matching pipeline, the
                          features and the ingest can never see the answers, so a
                          ranking cannot be tuned on them by accident.
+scoring-is-pure          The modules that decide a ranking from evidence
+                         (``pipeline.fuse`` now, ``pipeline.aggregate`` when the
+                         eligibility score exists) import only a few standard
+                         modules and each other: no database, model, clock or
+                         HTTP, so every ranking rule is a plain unit test.
 
 Each rule has a canary in ``tests/guardrails/canaries``: deliberately bad code
 that must keep failing. If a rule stops firing, the test suite goes red.
@@ -48,6 +53,12 @@ AI_ADAPTERS = f"{AI}.adapters"
 BENCHMARK = f"{PACKAGE}.benchmark"
 JUDGMENTS = f"{BENCHMARK}.judgments"
 """The official relevance judgments: the answers the evaluation scores against."""
+
+PURE_MODULES = frozenset({f"{PACKAGE}.pipeline.fuse", f"{PACKAGE}.pipeline.aggregate"})
+PURE_MAY_IMPORT = frozenset(
+    {"__future__", "collections", "dataclasses", "enum", "functools", "itertools", "math"}
+    | {"typing"}
+)
 
 PublicApi = Mapping[str, frozenset[str]]
 
@@ -133,6 +144,14 @@ def _check_import(
             "judgments-stay-in-evaluation",
             f"imports {full}; the relevance judgments are the answers, and only the "
             "evaluation may read them",
+        )
+
+    if module in PURE_MODULES and top_level not in PURE_MAY_IMPORT and base not in PURE_MODULES:
+        yield Violation(
+            module,
+            line,
+            "scoring-is-pure",
+            f"imports {full}; a ranking rule takes everything it needs as arguments",
         )
 
     target = _feature_of(base)

@@ -27,6 +27,7 @@ ALL_RULES = {
     "no-dynamic-imports",
     "models-through-gateway",
     "judgments-stay-in-evaluation",
+    "scoring-is-pure",
 }
 
 
@@ -141,6 +142,16 @@ def test_the_command_line_check_fails_on_a_bad_tree(
             "trialsieve.pipeline.lexical",
             "from trialsieve.benchmark.topics import Topic\n",
             id="the-pipeline-may-read-the-topics-it-is-asked",
+        ),
+        pytest.param(
+            "trialsieve.pipeline.fuse",
+            "from collections.abc import Sequence\nfrom dataclasses import dataclass\n",
+            id="fusion-may-use-standard-value-types",
+        ),
+        pytest.param(
+            "trialsieve.pipeline.aggregate",
+            "import math\nfrom trialsieve.pipeline.fuse import Fused\n",
+            id="the-scoring-modules-may-import-each-other",
         ),
         pytest.param(
             "trialsieve.main",
