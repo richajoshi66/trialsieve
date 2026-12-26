@@ -1,0 +1,41 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+dist/
+build/
+*.egg-info/
+requirements.audit.txt
+
+# Node
+node_modules/
+
+# Benchmark data is downloaded by a script and never committed: the corpus is
+# 1.8 GB, and nothing states terms for redistributing the topics or judgments.
+data/raw/
+data/interim/
+
+# Model files are downloaded or exported locally, never committed.
+models/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local caches, the local database cluster and the locally built pgvector
+.cache/
+.data/
