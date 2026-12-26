@@ -1,0 +1,33 @@
+# Install once with: uvx pre-commit install
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --directory apps/api ruff check .
+        language: system
+        pass_filenames: false
+        files: ^apps/api/
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --directory apps/api ruff format --check .
+        language: system
+        pass_filenames: false
+        files: ^apps/api/
+      - id: mypy
+        name: mypy
+        entry: uv run --directory apps/api mypy
+        language: system
+        pass_filenames: false
+        files: ^apps/api/
+      - id: architecture
+        name: architecture rules
+        entry: uv run --directory apps/api python scripts/check_architecture.py
+        language: system
+        pass_filenames: false
+        files: ^apps/api/
