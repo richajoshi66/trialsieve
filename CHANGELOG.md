@@ -21,6 +21,9 @@ Notable changes to TrialSieve. The format follows [Keep a Changelog](https://kee
 - Decision record 2, `docs/EVALS.md` and `docs/DATA.md`.
 - Reciprocal rank fusion (`trialsieve.pipeline.fuse`), with property tests, and the `scoring-is-pure` architecture rule with three canaries.
 - pgvector built from pinned source into the checkout and loaded by the local cluster through PostgreSQL 18's `extension_control_path`; nothing installed system-wide (decision record 3).
+- The first measured results: both lexical retrievers on 2021 and 2022, full corpus and judged pool, committed and rescored in CI. BM25 reaches NDCG@10 0.2809 on the 2022 full corpus.
+- Decision record 4: BM25 is the lexical half of hybrid retrieval, chosen on 2021 before either configuration was run on 2022.
+- The local development cluster runs with a minimal write-ahead log, so the snapshot load writes no log for its bulk copy.
 
 ### Fixed
 

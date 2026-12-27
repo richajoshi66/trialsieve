@@ -1,0 +1,30 @@
+[
+  {
+    "metric": "NDCG@10, TREC CT 2021, lexical-bm25",
+    "value": 0.3352,
+    "unit": "ndcg",
+    "date": "2026-12-27",
+    "commit": "af6d1d99e76e1c2a8e3d6da99ebbb5537f296bb0"
+  },
+  {
+    "metric": "NDCG@10, TREC CT 2022, lexical-bm25",
+    "value": 0.2809,
+    "unit": "ndcg",
+    "date": "2026-12-27",
+    "commit": "832d5d1bd97311ec2f7eae29229d161f2bb44b76"
+  },
+  {
+    "metric": "NDCG@10, TREC CT 2021, lexical-pg",
+    "value": 0.2038,
+    "unit": "ndcg",
+    "date": "2026-12-27",
+    "commit": "af6d1d99e76e1c2a8e3d6da99ebbb5537f296bb0"
+  },
+  {
+    "metric": "NDCG@10, TREC CT 2022, lexical-pg",
+    "value": 0.1657,
+    "unit": "ndcg",
+    "date": "2026-12-27",
+    "commit": "832d5d1bd97311ec2f7eae29229d161f2bb44b76"
+  }
+]

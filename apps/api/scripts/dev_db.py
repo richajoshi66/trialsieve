@@ -74,11 +74,17 @@ def pgvector_options(folder: Path = PGVECTOR_DIR) -> str:
     )
 
 
+WAL_OPTIONS = " -c wal_level=minimal -c max_wal_senders=0 -c max_wal_size=256MB"
+"""A development cluster needs no replication or point-in-time recovery. With a minimal WAL,
+the snapshot loader's TRUNCATE and COPY in one transaction write no log at all, which keeps a
+full-corpus load from needing a gigabyte of temporary WAL."""
+
+
 def _start_server(pg_ctl: str) -> None:
     """Start detached, so the server outlives the shell or job that ran this script."""
     args = [
         pg_ctl, "start", "-D", str(DATA_DIR), "-w", "-l", str(DATA_DIR.parent / "pg.log"),
-        "-o", f"-p {PORT} -c listen_addresses=127.0.0.1{pgvector_options()}",
+        "-o", f"-p {PORT} -c listen_addresses=127.0.0.1{WAL_OPTIONS}{pgvector_options()}",
     ]  # fmt: skip
     if sys.platform != "win32":
         _run(*args)
