@@ -4,11 +4,13 @@ Clinical trial matching that explains itself criterion by criterion, scored agai
 
 > Decision support for professionals, not medical advice. Synthetic patients only: never enter real patient information.
 
-**Status: milestone 1 in progress.** The benchmark loader, the measures, two lexical retrievers and the evaluation harness are built and tested; CI rescores every committed run against the official judgments. **Results: not run yet.** The 1.8 GB corpus has not been loaded, so no score has been measured.
+**Status: milestone 1, lexical baseline measured.** The benchmark loader, the measures, two lexical retrievers and the evaluation harness are built, tested and run on both years; CI rescores every committed run against the official judgments. Dense retrieval, reranking and the criterion-by-criterion verdicts are not built yet.
 
 | Headline metric | Result | How it is measured |
 |---|---|---|
-| NDCG@10, TREC CT 2022, full corpus | not run yet | `python -m evals.trec run`, protocol in [docs/EVALS.md](docs/EVALS.md) |
+| NDCG@10, TREC CT 2022, full corpus | 0.2809 (BM25 alone, the lexical baseline) | `python -m evals.trec run lexical-bm25 --year 2022 --scope full`, protocol in [docs/EVALS.md](docs/EVALS.md) |
+
+The headline is the held-out year: the choice of BM25 over PostgreSQL full-text search was made on 2021 alone ([decision record 4](docs/adr/0004-bm25-is-the-lexical-half.md)). It is a first stage only, below the sixth-best team at TREC 2022 (0.4530) and the best run (0.6125); the comparison and every other score are in [docs/EVALS.md](docs/EVALS.md).
 
 ## How it is evaluated
 
